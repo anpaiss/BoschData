@@ -179,4 +179,6 @@ No network, no account, no data leaves the Karoo. A log of the link lives in
 MIT, see [LICENSE](LICENSE). Not affiliated with Bosch or Hammerhead. "Bosch"
 and "Smart System" are trademarks of Robert Bosch GmbH.
 
+Built with [karoo-ext](https://github.com/hammerheadnav/karoo-ext) by Hammerhead, licensed under the Apache License 2.0.
+
 If you build on this code, or on its ideas, a mention is much appreciated: a link to this repository is enough.
