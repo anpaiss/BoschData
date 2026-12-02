@@ -62,7 +62,7 @@ as the developer field `bosch_battery`, so every ride gives you its discharge
 curve point by point (on by default, switch in the app).
 
 **For other extensions.** The fields are streams any Karoo extension can read;
-[boschRange](https://github.com/anpaiss/BetterETA/tree/v2-dashboard/boschrange)
+[boschRange](https://github.com/anpaiss/BetterETA/tree/master/boschrange)
 takes the battery from `bike_battery` to predict the charge at the end of the
 route without asking you anything.
 
@@ -170,7 +170,7 @@ No network, no account, no data leaves the Karoo. A log of the link lives in
 
 ## Sibling extensions
 
-- [boschRange](https://github.com/anpaiss/BetterETA/tree/v2-dashboard/boschrange): battery at the end of the route, from the route profile and your riding
+- [boschRange](https://github.com/anpaiss/BetterETA/tree/master/boschrange): battery at the end of the route, from the route profile and your riding
 - [BetterETA](https://github.com/anpaiss/BetterETA): arrival time that learns how you ride
 - [PoiAhead](https://github.com/anpaiss/PoiAhead), [BigFields](https://github.com/anpaiss/BigFields), [AutoLoopKaroo](https://github.com/anpaiss/AutoLoopKaroo), [KarooAxsRatio](https://github.com/anpaiss/KarooAxsRatio)
 
