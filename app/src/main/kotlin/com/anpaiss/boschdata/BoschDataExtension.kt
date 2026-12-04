@@ -29,6 +29,8 @@ import io.hammerhead.karooext.models.OnBatteryStatus
 import io.hammerhead.karooext.models.OnConnectionStatus
 import io.hammerhead.karooext.models.OnDataPoint
 import io.hammerhead.karooext.models.OnManufacturerInfo
+import io.hammerhead.karooext.models.ReleaseBluetooth
+import io.hammerhead.karooext.models.RequestBluetooth
 import io.hammerhead.karooext.models.WriteToRecordMesg
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -76,6 +78,7 @@ class BoschDataExtension : KarooExtension("bosch-data", BuildConfig.VERSION_NAME
         private const val FIT_PERIOD_MS    = 5_000L
         /** FIT base type UINT8 = 2 (Garmin FIT SDK). Field 0 of this extension. */
         private val FIT_BATTERY = DeveloperField(fieldDefinitionNumber = 0, fitBaseTypeId = 2, fieldName = "bosch_battery", units = "%")
+        private const val BT_RESOURCE = "bosch-data-link"
     }
 
     override val types: List<DataTypeImpl> by lazy { listOf(
@@ -128,7 +131,8 @@ class BoschDataExtension : KarooExtension("bosch-data", BuildConfig.VERSION_NAME
         registerReceiver(btReceiver, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED))
         if (prefs.enabled) startBikeLink()
         karooSystem = KarooSystemService(applicationContext).also { ks ->
-            ks.connect { _ ->
+            ks.connect { connected ->
+                if (connected) holdBluetooth(prefs.enabled)
                 consumerIds += ks.addConsumer(ActiveRidePage.Params, { _ -> }, {}) { ev: ActiveRidePage ->
                     visibleDataTypeIds.value = ev.page.elements.map { it.dataTypeId }.toSet()
                 }
@@ -184,6 +188,21 @@ class BoschDataExtension : KarooExtension("bosch-data", BuildConfig.VERSION_NAME
     fun onEnabledChanged(on: Boolean) {
         bikeState.value = bikeState.value.copy(enabled = on, permission = bluetoothGranted())
         if (on) startBikeLink() else stopBikeLink()
+        holdBluetooth(on)
+    }
+
+    /**
+     * The Karoo's sensor service switches Bluetooth off at START when no Bluetooth LE sensor is paired (issue #1).
+     * RequestBluetooth asks the Karoo to keep it on for us (Hammerhead's answer to issue #2): held while the
+     * link is on, released when it is switched off or the extension stops.
+     */
+    private var btHeld = false
+    private fun holdBluetooth(on: Boolean) {
+        val ks = karooSystem?.takeIf { it.connected } ?: return
+        if (on == btHeld) return
+        btHeld = on
+        ks.dispatch(if (on) RequestBluetooth(BT_RESOURCE) else ReleaseBluetooth(BT_RESOURCE))
+        logger.log("SYS  ", if (on) "Bluetooth chiesto al Karoo (RequestBluetooth)" else "Bluetooth rilasciato al Karoo (ReleaseBluetooth)")
     }
 
     /** The source switch in the app: stop one link, start the other. */
@@ -315,6 +334,7 @@ class BoschDataExtension : KarooExtension("bosch-data", BuildConfig.VERSION_NAME
 
     override fun onDestroy() {
         runCatching { unregisterReceiver(btReceiver) }
+        holdBluetooth(false)
         consumerIds.forEach { id -> karooSystem?.removeConsumer(id) }
         karooSystem?.disconnect()
         bestie?.stop()

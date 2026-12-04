@@ -15,6 +15,28 @@ board stays paired with the bike and the Karoo reads the board. Without it the
 Karoo can pair with the bike directly, but the link lasts only until the bike or
 the Karoo's Bluetooth is switched off (see [Why the board](#why-the-board)).
 
+## Beta for testers: 1.1.1-beta1
+
+A test build, still being debugged: **use it only if you have the problem in
+[Known issue](#known-issue-fields-turn-red-when-the-ride-starts)** (the Karoo
+switches Bluetooth off at START and the fields turn red).
+
+- **What it changes:** BoschData asks the Karoo to keep Bluetooth on while it
+  is linked to the bike (`RequestBluetooth` in the Karoo extension API, as
+  Hammerhead suggested in [issue #2](https://github.com/anpaiss/BoschData/issues/2)),
+  and gives it back when you switch BoschData off. If it works, a paired
+  Bluetooth sensor is no longer needed to keep the link alive during a ride.
+- **Why a beta:** on my Karoo Bluetooth never goes off at START, so I cannot
+  check it myself. Tested so far: it installs, the request is made, nothing
+  else changes.
+- **Install:** download `BoschData.apk` from the
+  [1.1.1-beta1 pre-release](https://github.com/anpaiss/BoschData/releases/tag/v1.1.1-beta1)
+  and install it over 1.1 (`adb install -r BoschData.apk`): same signature,
+  so your settings and pairing stay. The Karoo does not offer it as an update:
+  it stays on 1.1 unless you install the beta yourself.
+- **Tell me how it goes** in issue #2: a ride with no Bluetooth sensor paired,
+  and whether the Bike link field stays green after START.
+
 ## What's new in 1.1
 
 - **Bike link**, a new field with the state of the link to the bike. Tap it on

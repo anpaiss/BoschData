@@ -115,3 +115,6 @@ jobs:
           artifacts: "BoschData.apk,app/manifest.json"
           generateReleaseNotes: true
           bodyFile: release-body.md
+          # A tag with a dash (v1.1.1-beta1) is a pre-release: releases/latest skips it,
+          # so the Karoo's update check and the README links stay on the stable release
+          prerelease: ${{ contains(github.ref_name, '-') }}
