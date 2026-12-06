@@ -8,11 +8,11 @@
     <string name="field_bike_power_name">Rider power (Bosch)</string>
     <string name="field_bike_power_desc">Watts of the rider from the Bosch torque sensor, over Bluetooth from the bike</string>
     <string name="field_bike_speed_name">Bike speed (Bosch)</string>
-    <string name="field_bike_speed_desc">Wheel speed in km/h as the Bosch bike reports it, over Bluetooth</string>
+    <string name="field_bike_speed_desc">Wheel speed as the Bosch bike reports it, over Bluetooth; km/h or mph as set on the Karoo</string>
     <string name="field_bike_cadence_name">Cadence (Bosch)</string>
     <string name="field_bike_cadence_desc">Cadence in rpm as the Bosch bike reports it, over Bluetooth</string>
     <string name="field_bike_odometer_name">Bike odometer</string>
-    <string name="field_bike_odometer_desc">Total km of the Bosch bike, over Bluetooth</string>
+    <string name="field_bike_odometer_desc">Total distance of the Bosch bike, over Bluetooth; km or miles as set on the Karoo</string>
     <string name="field_bike_light_name">Bike light</string>
     <string name="field_board_battery_name">BEStie battery</string>
     <string name="field_board_battery_desc">Battery % of the BEStie board, orange below 20 %: time to charge it. "--" while the board is not found</string>

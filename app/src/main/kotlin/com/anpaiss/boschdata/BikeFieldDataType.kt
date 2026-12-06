@@ -45,9 +45,11 @@ data class BikeState(
     val viaBoard: Boolean = true,
     val boardLinked: Boolean = false,
     val recording: Boolean = false,
+    /** Miles and mph instead of km and km/h: the distance unit of the Karoo's profile. */
+    val imperial: Boolean = false,
 ) {
     /** The same link conditions with the bike's data cleared (PAIR BIKE, FORGET BOARD). */
-    fun cleared() = BikeState(enabled = enabled, permission = permission, btOn = btOn, viaBoard = viaBoard, recording = recording)
+    fun cleared() = BikeState(enabled = enabled, permission = permission, btOn = btOn, viaBoard = viaBoard, recording = recording, imperial = imperial)
 
     fun merge(d: LiveData, nowMs: Long) = copy(updatedMs = nowMs,
         socPct = d.socPct ?: socPct, riderPowerW = d.riderPowerW ?: riderPowerW, speedKmh = d.speedKmh ?: speedKmh,
@@ -105,6 +107,8 @@ class BikeFieldDataType(
         private const val CHAR_EM_LETTERS = 0.72f
         /** Below this the board's field turns red: time to charge it. */
         private const val BOARD_LOW_PCT = 20
+        const val M_PER_MI = 1609.344
+        const val KM_PER_MI = 1.609344
     }
 
     private fun number(s: BikeState): Double? {
@@ -181,9 +185,9 @@ class BikeFieldDataType(
     private fun value(s: BikeState): String? = when (kind) {
         Kind.BATTERY  -> s.socPct?.let { "$it %" }
         Kind.POWER    -> s.riderPowerW?.let { "$it W" }
-        Kind.SPEED    -> s.speedKmh?.let { "%.1f".format(it) }
+        Kind.SPEED    -> s.speedKmh?.let { "%.1f".format(if (s.imperial) it / KM_PER_MI else it) }
         Kind.CADENCE  -> s.cadenceRpm?.let { "$it" }
-        Kind.ODOMETER -> s.odometerM?.let { "%.1f".format(it / 1000.0) }
+        Kind.ODOMETER -> s.odometerM?.let { "%.1f".format(it / if (s.imperial) M_PER_MI else 1000.0) }
         Kind.LIGHT    -> s.lightOn?.let { if (it) "ON" else "OFF" }
         Kind.BOARD_BATTERY -> s.boardBattPct?.let { "$it %" }
         Kind.LINK -> s.link().word
@@ -224,9 +228,9 @@ class BikeFieldDataType(
         if (!s.connected) return Face(caption, "--", if (v != null && kind != Kind.POWER && kind != Kind.SPEED && kind != Kind.CADENCE) "last $v" else noData(link), missing)
         val sub = when (kind) {
             Kind.BATTERY  -> if (s.chargerConnected == true) "charging" else ""
-            Kind.SPEED    -> "km/h"
+            Kind.SPEED    -> if (s.imperial) "mph" else "km/h"
             Kind.CADENCE  -> "rpm"
-            Kind.ODOMETER -> "km"
+            Kind.ODOMETER -> if (s.imperial) "mi" else "km"
             Kind.LIGHT    -> s.lux?.let { "%.0f lx".format(it) } ?: ""
             Kind.POWER, Kind.BOARD_BATTERY, Kind.LINK -> ""
         }

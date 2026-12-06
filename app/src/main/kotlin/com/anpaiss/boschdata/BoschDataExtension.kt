@@ -28,6 +28,7 @@ import io.hammerhead.karooext.models.ManufacturerInfo
 import io.hammerhead.karooext.models.OnBatteryStatus
 import io.hammerhead.karooext.models.OnConnectionStatus
 import io.hammerhead.karooext.models.OnDataPoint
+import io.hammerhead.karooext.models.UserProfile
 import io.hammerhead.karooext.models.OnManufacturerInfo
 import io.hammerhead.karooext.models.ReleaseBluetooth
 import io.hammerhead.karooext.models.RequestBluetooth
@@ -114,6 +115,8 @@ class BoschDataExtension : KarooExtension("bosch-data", BuildConfig.VERSION_NAME
         }
     }
 
+    @Volatile private var subscribed = false
+
     override fun onCreate() {
         super.onCreate()
         logger = BoschDataLogger(applicationContext)
@@ -133,8 +136,16 @@ class BoschDataExtension : KarooExtension("bosch-data", BuildConfig.VERSION_NAME
         karooSystem = KarooSystemService(applicationContext).also { ks ->
             ks.connect { connected ->
                 if (connected) holdBluetooth(prefs.enabled)
+                // karoo-ext registers the consumers again by itself after a reconnect: add them once
+                if (!connected || subscribed) return@connect
+                subscribed = true
                 consumerIds += ks.addConsumer(ActiveRidePage.Params, { _ -> }, {}) { ev: ActiveRidePage ->
                     visibleDataTypeIds.value = ev.page.elements.map { it.dataTypeId }.toSet()
+                }
+                // Miles and mph for the riders who chose them on the Karoo, live
+                consumerIds += ks.addConsumer { p: UserProfile ->
+                    val imperial = p.preferredUnit.distance == UserProfile.PreferredUnit.UnitType.IMPERIAL
+                    if (imperial != bikeState.value.imperial) bikeState.value = bikeState.value.copy(imperial = imperial)
                 }
             }
         }
@@ -258,7 +269,8 @@ class BoschDataExtension : KarooExtension("bosch-data", BuildConfig.VERSION_NAME
             !prefs.enabled -> "off"
             !bluetoothGranted() -> "Bluetooth permission MISSING: grant it below"
             link == null -> "extension not running"
-            s.connected -> link + (s.socPct?.let { ", battery $it %" } ?: "") + (s.odometerM?.let { ", odometer %.1f km".format(it / 1000.0) } ?: "")
+            s.connected -> link + (s.socPct?.let { ", battery $it %" } ?: "") + (s.odometerM?.let {
+                if (s.imperial) ", odometer %.1f mi".format(it / BikeFieldDataType.M_PER_MI) else ", odometer %.1f km".format(it / 1000.0) } ?: "")
             else -> link + (if (s.updatedMs > 0L) ", last data ${(System.currentTimeMillis() - s.updatedMs) / 60_000} min ago" else "")
         }
     }
