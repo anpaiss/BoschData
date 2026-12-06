@@ -39,6 +39,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
@@ -101,10 +102,10 @@ class BoschDataExtension : KarooExtension("bosch-data", BuildConfig.VERSION_NAME
     private val btReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
             when (i.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1)) {
-                BluetoothAdapter.STATE_ON -> bikeState.value = bikeState.value.copy(btOn = true)
+                BluetoothAdapter.STATE_ON -> bikeState.update { it.copy(btOn = true) }
                 BluetoothAdapter.STATE_TURNING_OFF, BluetoothAdapter.STATE_OFF -> {
                     val s = bikeState.value
-                    if (s.btOn) bikeState.value = s.copy(btOn = false)
+                    bikeState.update { if (it.btOn) it.copy(btOn = false) else it }
                     if (s.recording && s.enabled && !btAlertShown) {
                         btAlertShown = true
                         logger.log("SYS  ", "Bluetooth spento a registrazione in corso: avviso al ciclista")
@@ -129,8 +130,8 @@ class BoschDataExtension : KarooExtension("bosch-data", BuildConfig.VERSION_NAME
         }
         ldi = LdiLink(applicationContext, logger, prefs, ldiListener)
         bestie = BestieLink(applicationContext, logger, prefs, ldiListener)
-        bikeState.value = bikeState.value.copy(enabled = prefs.enabled, permission = bluetoothGranted(), viaBoard = prefs.viaBoard,
-            btOn = getSystemService(BluetoothManager::class.java)?.adapter?.isEnabled == true)
+        bikeState.update { it.copy(enabled = prefs.enabled, permission = bluetoothGranted(), viaBoard = prefs.viaBoard,
+            btOn = getSystemService(BluetoothManager::class.java)?.adapter?.isEnabled == true) }
         registerReceiver(btReceiver, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED))
         if (prefs.enabled) startBikeLink()
         karooSystem = KarooSystemService(applicationContext).also { ks ->
@@ -145,7 +146,7 @@ class BoschDataExtension : KarooExtension("bosch-data", BuildConfig.VERSION_NAME
                 // Miles and mph for the riders who chose them on the Karoo, live
                 consumerIds += ks.addConsumer { p: UserProfile ->
                     val imperial = p.preferredUnit.distance == UserProfile.PreferredUnit.UnitType.IMPERIAL
-                    if (imperial != bikeState.value.imperial) bikeState.value = bikeState.value.copy(imperial = imperial)
+                    if (imperial != bikeState.value.imperial) bikeState.update { it.copy(imperial = imperial) }
                 }
             }
         }
@@ -155,9 +156,10 @@ class BoschDataExtension : KarooExtension("bosch-data", BuildConfig.VERSION_NAME
 
     private val ldiListener = object : LdiLink.Listener {
         override fun onLiveData(data: LiveData) {
-            val before = bikeState.value
-            val after = before.merge(data, System.currentTimeMillis())
-            bikeState.value = after
+            // compare-and-set: the other threads' changes (Bluetooth, profile, recording) are never lost (Gemini 14.A.3)
+            var before: BikeState
+            var after: BikeState
+            do { before = bikeState.value; after = before.merge(data, System.currentTimeMillis()) } while (!bikeState.compareAndSet(before, after))
             // Every change of the displayed % in the log, with where the bike is: the discharge curve is readable from here too
             if (data.socPct != null && data.socPct != before.socPct)
                 logger.log("BIKE ", "Batteria ${before.socPct?.let { "$it → " } ?: ""}${data.socPct} %" +
@@ -168,14 +170,13 @@ class BoschDataExtension : KarooExtension("bosch-data", BuildConfig.VERSION_NAME
             if (data.lightOn != null && data.lightOn != before.lightOn) logger.log("BIKE ", "Luce ${if (data.lightOn) "accesa" else "spenta"}")
         }
         override fun onBoard(battPct: Int?) {
-            val s = bikeState.value
-            if (battPct != s.boardBattPct) bikeState.value = s.copy(boardBattPct = battPct, boardLastPct = battPct ?: s.boardLastPct)
+            bikeState.update { s -> if (battPct != s.boardBattPct) s.copy(boardBattPct = battPct, boardLastPct = battPct ?: s.boardLastPct) else s }
         }
         override fun onBoardLink(linked: Boolean) {
-            bikeState.value = bikeState.value.copy(boardLinked = linked)
+            bikeState.update { it.copy(boardLinked = linked) }
         }
         override fun onLinkChanged(connected: Boolean) {
-            bikeState.value = bikeState.value.copy(connected = connected)
+            bikeState.update { it.copy(connected = connected) }
             logger.log("BIKE ", if (connected) "Bici collegata: dati in arrivo" else "Bici scollegata: campi su --, sensore in ricerca")
         }
     }
@@ -184,7 +185,7 @@ class BoschDataExtension : KarooExtension("bosch-data", BuildConfig.VERSION_NAME
         BLUETOOTH_PERMISSIONS.all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
 
     private fun startBikeLink() {
-        bikeState.value = bikeState.value.copy(permission = bluetoothGranted())
+        bikeState.update { it.copy(permission = bluetoothGranted()) }
         if (!bluetoothGranted()) { logger.log("LDI  ", "Permessi Bluetooth assenti: collegamento alla bici non avviato (concederli nell'app)"); return }
         if (prefs.viaBoard) runCatching { bestie?.start() }.onFailure { logger.logError("BEST ", "Avvio del client verso la scheda fallito", it) }
         else runCatching { ldi?.start() }.onFailure { logger.logError("LDI  ", "Avvio del collegamento alla bici fallito", it) }
@@ -192,12 +193,12 @@ class BoschDataExtension : KarooExtension("bosch-data", BuildConfig.VERSION_NAME
 
     private fun stopBikeLink() {
         bestie?.stop(); ldi?.stop()
-        bikeState.value = bikeState.value.copy(connected = false, boardBattPct = null, boardLinked = false)
+        bikeState.update { it.copy(connected = false, boardBattPct = null, boardLinked = false) }
     }
 
     /** The ON/OFF switch of the app and the Bluetooth permissions: the link follows them. */
     fun onEnabledChanged(on: Boolean) {
-        bikeState.value = bikeState.value.copy(enabled = on, permission = bluetoothGranted())
+        bikeState.update { it.copy(enabled = on, permission = bluetoothGranted()) }
         if (on) startBikeLink() else stopBikeLink()
         holdBluetooth(on)
     }
@@ -219,7 +220,7 @@ class BoschDataExtension : KarooExtension("bosch-data", BuildConfig.VERSION_NAME
     /** The source switch in the app: stop one link, start the other. */
     fun onSourceChanged(viaBoard: Boolean) {
         prefs.viaBoard = viaBoard
-        bikeState.value = bikeState.value.copy(viaBoard = viaBoard)
+        bikeState.update { it.copy(viaBoard = viaBoard) }
         logger.log("SYS  ", "Fonte dei dati: ${if (viaBoard) "scheda BEStie" else "bici diretta"}")
         stopBikeLink()
         if (prefs.enabled) startBikeLink()
@@ -227,13 +228,13 @@ class BoschDataExtension : KarooExtension("bosch-data", BuildConfig.VERSION_NAME
 
     /** The PAIR BIKE button (direct link): start the pairing from scratch. */
     fun pairBike() {
-        bikeState.value = bikeState.value.cleared()
+        bikeState.update { it.cleared() }
         ldi?.forgetBike()
     }
 
     /** The FORGET BOARD button (board link): look for any BEStie again. */
     fun forgetBoard() {
-        bikeState.value = bikeState.value.cleared()
+        bikeState.update { it.cleared() }
         bestie?.forgetBoard()
     }
 
@@ -324,7 +325,7 @@ class BoschDataExtension : KarooExtension("bosch-data", BuildConfig.VERSION_NAME
     override fun startFit(emitter: Emitter<FitEffect>) {
         logger.log("FIT  ", "Scrittura FIT avviata: campo bosch_battery ogni ${FIT_PERIOD_MS / 1000} s con la bici collegata")
         btAlertShown = false
-        bikeState.value = bikeState.value.copy(recording = true)
+        bikeState.update { it.copy(recording = true) }
         var records = 0L
         val job = scope.launch {
             while (true) {
@@ -339,7 +340,7 @@ class BoschDataExtension : KarooExtension("bosch-data", BuildConfig.VERSION_NAME
         }
         emitter.setCancellable {
             job.cancel()
-            bikeState.value = bikeState.value.copy(recording = false)
+            bikeState.update { it.copy(recording = false) }
             logger.log("FIT  ", "Scrittura FIT fermata dopo $records valori")
         }
     }
