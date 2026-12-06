@@ -15,6 +15,11 @@ board stays paired with the bike and the Karoo reads the board. Without it the
 Karoo can pair with the bike directly, but the link lasts only until the bike or
 the Karoo's Bluetooth is switched off (see [Why the board](#why-the-board)).
 
+## What's new in the next version (not released yet)
+
+- **Miles and mph**: Bike speed and Odometer follow the Karoo's profile when it is set to imperial, and switch at once when you change it.
+- **Fix**: a dropped and restored connection to the Karoo no longer doubles the work in the background.
+
 ## Beta for testers: 1.1.1-beta1
 
 A test build, still being debugged: **use it only if you have the problem in
