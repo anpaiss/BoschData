@@ -17,10 +17,16 @@ the Karoo's Bluetooth is switched off (see [Why the board](#why-the-board)).
 
 ## What's new in 1.1.1
 
-- **Bluetooth stays on when the ride starts.** BoschData now asks the Karoo
-  to keep Bluetooth on while it is linked to the bike, as Hammerhead suggested
-  in [issue #2](https://github.com/anpaiss/BoschData/issues/2). A paired
-  Bluetooth sensor is no longer needed to keep the link alive: see
+- **Fields no longer turn red when you press START.** On some Karoos, those
+  with no Bluetooth sensor paired, the Karoo switched Bluetooth off as soon as
+  the ride started: every BoschData field turned red and stayed red until the
+  end of the ride. It did not happen on every Karoo (never on mine), and until
+  now the only fix was to pair a Bluetooth sensor, such as a heart rate strap,
+  and keep it in the ride profile. BoschData now asks the Karoo to keep
+  Bluetooth on while it is linked to the bike, as Hammerhead suggested in
+  [issue #2](https://github.com/anpaiss/BoschData/issues/2): no sensor needed.
+  Confirmed by a rider who had the problem, on real rides with no sensor
+  paired. Details in
   [Known issue](#known-issue-fields-turn-red-when-the-ride-starts).
 - **Miles and mph**: Bike speed and Odometer follow the Karoo's profile when it
   is set to imperial, and switch at once when you change it.
