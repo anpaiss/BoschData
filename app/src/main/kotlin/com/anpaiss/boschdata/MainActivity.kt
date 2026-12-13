@@ -23,7 +23,7 @@ class MainActivity : AppCompatActivity() {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad, pad, pad) }
 
         root.addView(TextView(this).apply {
-            text = "BoschData ${BuildConfig.VERSION_NAME}"
+            text = "E-Bike Data ${BuildConfig.VERSION_NAME}"
             textSize = 22f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.parseColor("#FF5823"))
         })
         root.addView(label("Your Bosch Smart System e-bike on the Karoo, over Bluetooth (Bosch Live Data Interface). " +
@@ -37,7 +37,7 @@ class MainActivity : AppCompatActivity() {
         })
 
         root.addView(CheckBox(this).apply {
-            text = "BoschData ON (off = no Bluetooth, no data)"
+            text = "E-Bike Data ON (off = no Bluetooth, no data)"
             isChecked = prefs.enabled
             setOnCheckedChangeListener { _, on -> prefs.enabled = on; BoschDataExtension.instance?.onEnabledChanged(on); refresh() }
         })
@@ -55,7 +55,7 @@ class MainActivity : AppCompatActivity() {
         root.addView(label("With the board, once:\n1. Flash the BEStie firmware (Karoo build) and power the board.\n" +
             "2. Bosch Flow app → Add component → Accessories → \"BEStie\": the bike pairs with the board.\n" +
             "3. The Karoo finds the board by itself (\"Bike:\" line above); FORGET BOARD to look for a different one.\n" +
-            "The board's own log and status land in the BoschData log (tags BRD and STAT)."))
+            "The board's own log and status land in the E-Bike Data log (tags BRD and STAT)."))
 
         root.addView(Button(this).apply {
             text = "PAIR BIKE (direct link only)"
@@ -65,7 +65,7 @@ class MainActivity : AppCompatActivity() {
             "waits for a new one; the \"Bike:\" line above follows every step.\n3. Bosch Flow app → Add component → " +
             "Accessories → \"Karoo BT Audio\" (that is the Karoo).\nKnown limit: the bike loses the Karoo at every Bluetooth restart (Android changes the address)."))
 
-        root.addView(label("The bike as a Karoo sensor (Karoo: Sensors → add → BoschData → Bosch eBike):").apply { setTypeface(typeface, Typeface.BOLD) })
+        root.addView(label("The bike as a Karoo sensor (Karoo: Sensors → add → E-Bike Data → Bosch eBike):").apply { setTypeface(typeface, Typeface.BOLD) })
         root.addView(CheckBox(this).apply {
             text = "Rider power (the Bosch torque sensor; recorded like a power meter)"
             isChecked = prefs.sensorPower

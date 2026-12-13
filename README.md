@@ -1,4 +1,6 @@
-# BoschData
+# E-Bike Data
+
+*Formerly BoschData.*
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://gist.githubusercontent.com/anpaiss/78cf5eb76ad50594402b9778008a00a8/raw/BoschData-card-dark.svg">
@@ -15,14 +17,19 @@ board stays paired with the bike and the Karoo reads the board. Without it the
 Karoo can pair with the bike directly, but the link lasts only until the bike or
 the Karoo's Bluetooth is switched off (see [Why the board](#why-the-board)).
 
+## What's new in 1.1.2
+
+- **New name: E-Bike Data**, formerly BoschData. Same app: it updates over
+  the old one and keeps your settings, pairing and fields.
+
 ## What's new in 1.1.1
 
 - **Fields no longer turn red when you press START.** On some Karoos, those
   with no Bluetooth sensor paired, the Karoo switched Bluetooth off as soon as
-  the ride started: every BoschData field turned red and stayed red until the
+  the ride started: every E-Bike Data field turned red and stayed red until the
   end of the ride. It did not happen on every Karoo (never on mine), and until
   now the only fix was to pair a Bluetooth sensor, such as a heart rate strap,
-  and keep it in the ride profile. BoschData now asks the Karoo to keep
+  and keep it in the ride profile. E-Bike Data now asks the Karoo to keep
   Bluetooth on while it is linked to the bike, as Hammerhead suggested in
   [issue #2](https://github.com/anpaiss/BoschData/issues/2): no sensor needed.
   Confirmed by a rider who had the problem, on real rides with no sensor
@@ -39,9 +46,9 @@ the Karoo's Bluetooth is switched off (see [Why the board](#why-the-board)).
   the ride page for what to do.
 - **Orange for a warning, red for an error.** A bike just switched off turns
   the fields orange, not red.
-- **When the Karoo turns Bluetooth off at START**, BoschData now says so: BT
+- **When the Karoo turns Bluetooth off at START**, E-Bike Data now says so: BT
   OFF on the Bike link field and an alert once per ride. This is the Karoo's
-  doing, not BoschData's or the board's: see
+  doing, not E-Bike Data's or the board's: see
   [Known issue](#known-issue-fields-turn-red-when-the-ride-starts) for the fix.
 
 ## What you get
@@ -64,7 +71,7 @@ switched off, the board battery is low), **red** for an error (board not found,
 Bluetooth off, permission missing). Without data the fields show `--` with the
 reason or the last value below it.
 
-**A virtual sensor, "Bosch eBike".** BoschData also offers the bike to the
+**A virtual sensor, "Bosch eBike".** E-Bike Data also offers the bike to the
 Karoo as a sensor: your rider power (on by default), and optionally cadence and
 speed. Nothing new to put on the bike: the sensor is made by the app from the
 data the board receives. Pair it once in the Karoo **Sensors → + → Extensions**
@@ -105,7 +112,7 @@ route without asking you anything.
 1. Download `BoschData.apk` from the [latest release](https://github.com/anpaiss/BoschData/releases/latest)
    and sideload it from the Hammerhead companion app, or install it from the
    Karoo extensions library once it is listed there.
-2. Open BoschData on the Karoo and press **GRANT BLUETOOTH** if the line "Bike:"
+2. Open E-Bike Data on the Karoo and press **GRANT BLUETOOTH** if the line "Bike:"
    says the permission is missing.
 3. Pair, once.
    - **With the board** (box "Through the BEStie board" ticked, the default),
@@ -117,7 +124,7 @@ route without asking you anything.
      the Karoo, then in Flow add a new device (Italian app: **Aggiungi nuovo dispositivo**) → "Karoo BT Audio"
      (that is the Karoo). Repeat after every Bluetooth restart.
 4. Put the fields you want on your ride pages. For the sensor: Karoo
-   **Sensors → add sensor**, choose BoschData → Bosch eBike.
+   **Sensors → add sensor**, choose E-Bike Data → Bosch eBike.
 
 ## Tested
 
@@ -136,23 +143,23 @@ route without asking you anything.
 ## Known issue: fields turn red when the ride starts
 
 If the fields are green before the ride and all turn red, BESTIE BATTERY
-included, as soon as you press START, the cause is neither BoschData nor the
+included, as soon as you press START, the cause is neither E-Bike Data nor the
 board: it is the Karoo itself. On a Karoo with no Bluetooth LE device paired,
 Hammerhead's own sensor service (`io.hammerhead.sensorservice`) switches
 Android Bluetooth off when recording starts and back on when it stops. Without
 Bluetooth no extension can talk to the board. The Karoo's own sensors keep
 working because they use a separate radio.
 
-**Fixed in 1.1.1:** BoschData asks the Karoo to keep Bluetooth on while it is
+**Fixed in 1.1.1:** E-Bike Data asks the Karoo to keep Bluetooth on while it is
 linked to the bike (`RequestBluetooth` in the Karoo extension API, as Hammerhead
 suggested in [issue #2](https://github.com/anpaiss/BoschData/issues/2)), and
-gives it back when you switch BoschData off. Tested on real rides with no
+gives it back when you switch E-Bike Data off. Tested on real rides with no
 Bluetooth sensor paired: the fields stayed green the whole way. Update to
 1.1.1; on older versions, pair any Bluetooth LE sensor in the Karoo's
 **Sensors** menu (a heart rate strap, for example) and keep it in the ride
 profile.
 
-When it happens, BoschData tells you: the Bike link field shows **BT OFF by
+When it happens, E-Bike Data tells you: the Bike link field shows **BT OFF by
 Karoo**, a "Bluetooth off" alert appears once per ride, and a tap on the field
 offers TURN BLUETOOTH ON. Found with a user in
 [issue #1](https://github.com/anpaiss/BoschData/issues/1), 22 November 2026.
@@ -175,7 +182,7 @@ With the board, the board is that accessory and passes the data on to the
 Karoo, together with its own status and log, through a small Bluetooth service.
 Without it, the Karoo itself is the accessory; it appears in Flow as "Karoo BT
 Audio" (the name of the Karoo's Bluetooth adapter, which an app cannot change).
-Bluetooth stays on only while BoschData is ON in the app.
+Bluetooth stays on only while E-Bike Data is ON in the app.
 
 ### Why the board
 
@@ -202,6 +209,6 @@ MIT, see [LICENSE](LICENSE).
 
 Built with [karoo-ext](https://github.com/hammerheadnav/karoo-ext) by Hammerhead, licensed under the Apache License 2.0.
 
-BoschData is an independent project, not affiliated with or endorsed by Bosch, SRAM or Hammerhead. "Bosch" and "Smart System" are trademarks of Robert Bosch GmbH. Hammerhead and Karoo are trademarks of SRAM, LLC.
+E-Bike Data is an independent project, not affiliated with or endorsed by Bosch, SRAM or Hammerhead. "Bosch" and "Smart System" are trademarks of Robert Bosch GmbH. Hammerhead and Karoo are trademarks of SRAM, LLC.
 
 If you build on this code, or on its ideas, a mention is much appreciated: a link to this repository is enough.

@@ -47,7 +47,7 @@ class LinkHelpActivity : AppCompatActivity() {
     private fun build() {
         root.removeAllViews()
         val ext = BoschDataExtension.instance
-            ?: return show("BOSCHDATA NOT RUNNING", "The extension is not running. Open BoschData from the apps to start it.")
+            ?: return show("E-BIKE DATA NOT RUNNING", "The extension is not running. Open E-Bike Data from the apps to start it.")
         val s = ext.currentState()
         val link = s.link()
         BoschDataLogger.shared?.log("SYS  ", "Popup BIKE LINK aperto: $link")
@@ -57,9 +57,9 @@ class LinkHelpActivity : AppCompatActivity() {
                 if (s.viaBoard) "The board is linked but the bike sends nothing. Switch the bike on: data arrive in a few seconds.\n\n" +
                     "Still nothing after a minute: in Bosch Flow, add BEStie again."
                 else "The bike sends nothing. Switch the bike on. With the direct link the bike loses the Karoo at every " +
-                    "Bluetooth restart: PAIR BIKE again in the BoschData app.")
-            Link.LINK_OFF -> show("BOSCHDATA OFF", "BoschData is switched off in its app: no Bluetooth, no data.",
-                "TURN BOSCHDATA ON") {
+                    "Bluetooth restart: PAIR BIKE again in the E-Bike Data app.")
+            Link.LINK_OFF -> show("E-BIKE DATA OFF", "E-Bike Data is switched off in its app: no Bluetooth, no data.",
+                "TURN E-BIKE DATA ON") {
                 Prefs(this).enabled = true
                 ext.onEnabledChanged(true)
             }
@@ -69,10 +69,10 @@ class LinkHelpActivity : AppCompatActivity() {
                 "SEARCH AGAIN") { ext.searchAgain() }
             Link.BT_OFF -> show("BLUETOOTH OFF",
                 (if (s.recording) "The Karoo turned Bluetooth off at START" else "Bluetooth is off") +
-                    ": BoschData can't reach the bike.\n\nFor next rides: pair a Bluetooth LE sensor in Sensors " +
+                    ": E-Bike Data can't reach the bike.\n\nFor next rides: pair a Bluetooth LE sensor in Sensors " +
                     "and keep it in this profile.",
                 "TURN BLUETOOTH ON") { ext.turnBluetoothOn() }
-            Link.NO_PERM -> show("NO PERMISSION", "BoschData needs the Bluetooth permission.", "GRANT BLUETOOTH") {
+            Link.NO_PERM -> show("NO PERMISSION", "E-Bike Data needs the Bluetooth permission.", "GRANT BLUETOOTH") {
                 startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
         }

@@ -77,7 +77,7 @@ val generateManifest by tasks.registering {
         out.asFile.writeText(
             """
             {
-              "label": "BoschData",
+              "label": "E-Bike Data",
               "packageName": "com.anpaiss.boschdata",
               "iconUrl": ${q("https://raw.githubusercontent.com/anpaiss/BoschData/master/docs/icon.png")},
               "latestApkUrl": ${q("$repo/releases/latest/download/BoschData.apk")},

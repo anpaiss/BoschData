@@ -195,7 +195,7 @@ class BikeFieldDataType(
 
     /** Under "--" in a field without its last value: the reason, the same word BIKE LINK shows. */
     private fun noData(link: Link) = when (link) {
-        Link.NO_BOARD -> "no board"; Link.BT_OFF -> "BT off"; Link.NO_PERM -> "no permission"; Link.LINK_OFF -> "BoschData off"
+        Link.NO_BOARD -> "no board"; Link.BT_OFF -> "BT off"; Link.NO_PERM -> "no permission"; Link.LINK_OFF -> "E-Bike Data off"
         Link.BIKE_OFF, Link.LINKED -> "bike off"
     }
 
@@ -207,7 +207,7 @@ class BikeFieldDataType(
             val sub = when (link) {
                 Link.LINKED   -> if (s.viaBoard) s.boardBattPct?.let { "board $it %" } ?: "board ok" else "direct"
                 Link.BIKE_OFF -> if (s.viaBoard) "board ok" else "waiting bike"
-                Link.LINK_OFF -> "BoschData off"
+                Link.LINK_OFF -> "E-Bike Data off"
                 Link.NO_BOARD -> "searching"
                 Link.BT_OFF   -> if (s.recording) "by Karoo" else "Bluetooth"
                 Link.NO_PERM  -> "grant Bluetooth"
