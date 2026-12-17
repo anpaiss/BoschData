@@ -154,7 +154,8 @@ class BikeFieldDataType(
         val heightDp = config.viewSize.second / density
         scope.launch {
             emitter.onNext(UpdateGraphicConfig(showHeader = false))
-            val tap = if (kind == Kind.LINK) LinkHelpActivity.pendingIntent(context) else null
+            // no tap in the profile editor: a clickable field swallows the touch to replace or delete it
+            val tap = if (kind == Kind.LINK && !config.preview) LinkHelpActivity.pendingIntent(context) else null
             // the data throttled alone: a new style or the night redraws at once
             // only what the field shows goes through distinct (a battery does not redraw at every power notification);
             // visibility after the style and the night: a hidden field never draws (Antigravity, Stili 04)
