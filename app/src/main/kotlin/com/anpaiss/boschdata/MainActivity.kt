@@ -89,6 +89,16 @@ class MainActivity : AppCompatActivity() {
             setOnCheckedChangeListener { _, on -> prefs.fitBattery = on }
         })
 
+        root.addView(label("Fields style (the same in every extension of ours):"))
+        root.addView(android.widget.Spinner(this).apply {
+            val styles = com.anpaiss.karoopanels.PanelStyle.entries
+            adapter = android.widget.ArrayAdapter(context, android.R.layout.simple_spinner_dropdown_item, styles.map { it.label })
+            setSelection(styles.indexOf(prefs.style), false)
+            onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) { prefs.style = styles[position] }
+                override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+            }
+        })
         root.addView(Button(this).apply {
             text = "FIELD PREVIEW"
             setOnClickListener { startActivity(android.content.Intent(this@MainActivity, FieldPreviewActivity::class.java)) }

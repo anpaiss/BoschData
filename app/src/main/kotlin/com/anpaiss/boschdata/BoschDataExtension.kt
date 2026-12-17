@@ -118,8 +118,14 @@ class BoschDataExtension : KarooExtension("bosch-data", BuildConfig.VERSION_NAME
 
     @Volatile private var subscribed = false
 
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        com.anpaiss.karoopanels.PanelNight.set(newConfig)
+    }
+
     override fun onCreate() {
         super.onCreate()
+        com.anpaiss.karoopanels.PanelNight.set(resources.configuration)   // the panels follow the Karoo's day and night
         logger = BoschDataLogger(applicationContext)
         BoschDataLogger.shared = logger
         prefs = Prefs(applicationContext)

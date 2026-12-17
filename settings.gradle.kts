@@ -35,6 +35,16 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // karoopanels, the panels shared by every extension of ours: built on this PC until it is on GitHub Packages
+        mavenLocal { content { includeGroup("com.github.anpaiss") } }
+        maven {
+            url = uri("https://maven.pkg.github.com/anpaiss/KarooSwitches")
+            content { includeGroup("com.github.anpaiss") }   // asked only for our library: a 401 here must not break karoo-ext
+            credentials {
+                username = gprUser()
+                password = gprKey()
+            }
+        }
         maven {
             url = uri("https://maven.pkg.github.com/hammerheadnav/karoo-ext")
             credentials {

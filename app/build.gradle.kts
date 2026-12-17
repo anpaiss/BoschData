@@ -105,6 +105,7 @@ kotlin {
 
 dependencies {
     implementation(libs.hammerhead.karoo.ext)
+    implementation("com.github.anpaiss:karoopanels:0.1.3")   // the panels, the look of every extension (Andrea 17/12/2026)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.kotlinx.coroutines.android)

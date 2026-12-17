@@ -17,6 +17,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import com.anpaiss.karoopanels.Align
+import com.anpaiss.karoopanels.NumberFont
+import com.anpaiss.karoopanels.PanelBar
+import com.anpaiss.karoopanels.PanelLayout
+import com.anpaiss.karoopanels.PanelModel
+import com.anpaiss.karoopanels.PanelNight
+import com.anpaiss.karoopanels.PanelView
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -147,11 +155,22 @@ class BikeFieldDataType(
         scope.launch {
             emitter.onNext(UpdateGraphicConfig(showHeader = false))
             val tap = if (kind == Kind.LINK) LinkHelpActivity.pendingIntent(context) else null
-            state.map { render(it) }
+            // the data throttled alone: a new style or the night redraws at once
+            // only what the field shows goes through distinct (a battery does not redraw at every power notification);
+            // visibility after the style and the night: a hidden field never draws (Antigravity, Stili 04)
+            combine(state.map { render(it) to batteryPct(it) }
+                .distinctUntilChanged()
+                .throttle(REDRAW_THROTTLE_MS), Prefs(context).styleFlow(), PanelNight.of(context, config.preview)) { (face, pct), style, night ->
+                    Triple(face, pct, style to night) }
                 .distinctUntilChanged()
                 .whileVisible(visibleDataTypeIds, dataTypeId, config.preview)
-                .throttle(REDRAW_THROTTLE_MS)
-                .collect { face ->
+                .collect { (face, pct, look) ->
+                    val (style, night) = look
+                    if (style.isPanel) {
+                        val m = panel(pct, face, night, config.viewSize.first, config.viewSize.second)
+                        emitter.updateView(PanelView.field(context, m.copy(digitH = PanelView.digitHeight(context, m)), band = false, tap = tap))
+                        return@collect
+                    }
                     val byHeight = heightDp * 0.40f
                     val em = if (face.value.any { it.isLetter() }) CHAR_EM_LETTERS else CHAR_EM
                     val byWidth = widthDp / (em * face.value.length.coerceAtLeast(3))
@@ -180,6 +199,40 @@ class BikeFieldDataType(
                 }
         }
         emitter.setCancellable { scope.cancel() }
+    }
+
+    /**
+     * The same face as a panel (Andrea 17/12/2026, "stili COERENTI"): colour only when it says something. An edge orange
+     * for a warning, red for an error (the number red too); BIKE LINK keeps a green edge when linked; the batteries a bar.
+     */
+    private fun batteryPct(s: BikeState): Int? = when (kind) {
+        Kind.BATTERY -> s.socPct?.takeIf { s.connected }
+        Kind.BOARD_BATTERY -> s.boardBattPct
+        else -> null
+    }
+
+    /** A battery keeps its coloured bar in Background panel too, as in BigFields: it is a level, not progress. */
+    private fun panel(pct: Int?, face: Face, night: Boolean, w: Int, h: Int): PanelModel {
+        val battZone = pct?.let { if (it <= 10) 5 else if (it <= 20) 4 else null }
+        val linkZone = when (face.level) { Level.OK -> if (kind == Kind.LINK) 3 else null; Level.WARN -> 4; Level.BAD -> 5 }
+        // the worse of the two: a board at 8 % is red, not the WARN orange (Antigravity, Stili 04)
+        val zone = listOfNotNull(linkZone, battZone).maxOrNull()
+        val bar = pct?.let { PanelBar((it / 100f).coerceIn(0f, 1f), battZone ?: 3, null, "") }
+        // a half cell has no room beside the number: the unit or the note goes to the title
+        val roomBeside = w >= PanelLayout.SIDE_MIN_W
+        val side = if (face.sub.isEmpty() || !roomBeside) emptyList() else listOf("" to face.sub)
+        val title = if (face.sub.isEmpty() || roomBeside) face.caption else "${face.caption} · ${face.sub}"
+        val template = when (kind) {
+            Kind.BATTERY, Kind.BOARD_BATTERY -> "100 %"; Kind.POWER -> "000 W"; Kind.SPEED -> "00.0"; Kind.CADENCE -> "000"
+            Kind.ODOMETER -> "00000.0"; Kind.LIGHT -> "OFF"; Kind.LINK -> "BIKE OFF"
+        }
+        return PanelModel(w = w, h = h,
+            wants = PanelLayout.Wants(side = side.isNotEmpty(), bar = bar != null, graph = false, edge = zone != null, split = false),
+            title = title, text = face.value, template = template, align = Align.CENTER, font = NumberFont.CONDENSED,
+            digitH = 0f, missing = face.value == "--",
+            side = side, bar = bar, graph = null, edge = zone, split = null, night = night,
+            // a low battery speaks in the number too: a small cell has no room for the bar
+            textZone = zone?.takeIf { it >= 4 && face.value != "--" })
     }
 
     private fun value(s: BikeState): String? = when (kind) {

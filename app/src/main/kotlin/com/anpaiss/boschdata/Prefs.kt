@@ -2,6 +2,10 @@ package com.anpaiss.boschdata
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.anpaiss.karoopanels.PanelStyle
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 
 /** User settings. */
 class Prefs(ctx: Context) {
@@ -48,9 +52,23 @@ class Prefs(ctx: Context) {
         get() = sp.getBoolean(KEY_FIT_BATTERY, true)
         set(v) = sp.edit().putBoolean(KEY_FIT_BATTERY, v).apply()
 
+    /** The fields' look, the same choice as in every extension of ours (Andrea 17/12/2026); Classic = the coloured cells. */
+    var style: PanelStyle
+        get() = PanelStyle.of(sp.getString(KEY_STYLE, null))
+        set(v) = sp.edit().putString(KEY_STYLE, v.name).apply()
+
+    /** The style now and at every change, for the fields to redraw at once. */
+    fun styleFlow(): Flow<PanelStyle> = callbackFlow {
+        val l = SharedPreferences.OnSharedPreferenceChangeListener { _, key -> if (key == KEY_STYLE) trySend(style) }
+        sp.registerOnSharedPreferenceChangeListener(l)
+        send(style)
+        awaitClose { sp.unregisterOnSharedPreferenceChangeListener(l) }
+    }
+
     companion object {
         private const val NAME = "bosch_data_prefs"
         private const val KEY_ENABLED        = "enabled"
+        private const val KEY_STYLE          = "field_style"
         private const val KEY_BIKE_ADDRESS   = "bike_address"
         private const val KEY_VIA_BOARD      = "via_board"
         private const val KEY_BOARD_ADDRESS  = "board_address"
